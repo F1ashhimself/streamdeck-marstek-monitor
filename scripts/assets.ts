@@ -3,7 +3,7 @@ import { Resvg } from "@resvg/resvg-js";
 import { readFileSync, writeFileSync } from "node:fs";
 
 import type { Snapshot } from "../src/poller.ts";
-import { DIAL_SIZE, KEY_SIZE, renderSvg, type Size } from "../src/render.ts";
+import { DIAL_SIZE, KEY_SIZE, renderSvg, type Size, type View } from "../src/render.ts";
 
 const png = (svg: string, width: number): Buffer =>
 	new Resvg(svg, { fitTo: { mode: "width", value: width }, font: { loadSystemFonts: true } }).render().asPng();
@@ -21,7 +21,7 @@ const online = (soc: number, watts: number, grid = true): Snapshot => ({
 	grid,
 });
 
-type Tile = [Snapshot, Size?];
+type Tile = [Snapshot, Size?, View?];
 
 function board(heading: string, caption: string, tiles: Tile[]): string {
 	const gap = 48;
@@ -33,10 +33,10 @@ function board(heading: string, caption: string, tiles: Tile[]): string {
 	const label = (y: number, size: number, color: string, value: string) =>
 		`<text x="960" y="${y}" font-family="Segoe UI, Arial" font-size="${size}" fill="${color}" text-anchor="middle">${value}</text>`;
 	svg += label(200, 80, "#ffffff", heading) + label(820, 40, "#a0a4ab", caption);
-	tiles.forEach(([snapshot, size = KEY_SIZE], index) => {
+	tiles.forEach(([snapshot, size = KEY_SIZE, view], index) => {
 		const height = size.height * scale;
 		// resvg drops text inside nested images and <svg> elements, so only the content is embedded.
-		const content = renderSvg("Marstek battery", snapshot, size).replace(/^<svg[^>]*>|<\/svg>$/g, "");
+		const content = renderSvg("Marstek battery", snapshot, size, view).replace(/^<svg[^>]*>|<\/svg>$/g, "");
 		svg += `<g transform="translate(${x} ${500 - height / 2}) scale(${scale})">${content}</g>`;
 		x += widths[index] + gap;
 	});
@@ -61,6 +61,10 @@ const boards = {
 		[{ status: "unconfigured" }],
 		[{ status: "offline" }],
 		[online(100, 0)],
+	]),
+	"gallery-4-runtime": board("Time left", "Press a key to see the time to empty or full", [
+		[online(64, 212), KEY_SIZE, { screen: "runtime" }],
+		[online(62, -1200), KEY_SIZE, { screen: "runtime" }],
 	]),
 };
 
