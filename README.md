@@ -1,18 +1,10 @@
 # Monitor for Marstek
 
-**Elgato Stream Deck monitor for Marstek**: a plugin that shows the charge of a **Marstek Venus E 3.0** battery using its local API. No cloud, no account, read-only.
+I wanted to see the charge of my Marstek Venus E 3.0 without opening the phone app, so I made this Stream Deck plugin. It talks to the battery directly over your local network, needs no account and only reads data.
 
-Unofficial project, not affiliated with Marstek.
+It works on regular keys and on Stream Deck + dials. The key fills up with liquid to match the charge and turns red at 20 %. You also get the temperature, the power going in or out, and whether there is mains power. Press the key or dial (or tap the screen) to see how long the battery will last, or how long until it is full.
 
-## Features
-
-- State of charge with a colored battery: green above 50 %, yellow 21–50 %, red 20 % and below
-- Charging / discharging / idle status
-- Temperature in the bottom left corner, power in watts with a lightning bolt in the bottom right
-- Keys and Stream Deck + dials
-- Mains power indicator next to the status
-- Data is refreshed about every 16 seconds, sooner after a failed poll
-- Shows **Offline** only when the battery answers nothing for 3 polls in a row, and recovers automatically
+This is an unofficial project, not affiliated with Marstek.
 
 ## Requirements
 
@@ -22,21 +14,15 @@ Unofficial project, not affiliated with Marstek.
 
 ## Prepare the battery
 
-1. Enable **Open API** (local API) on the battery in the Marstek app. If your app version has no such switch, use a tool such as [Marstek Venus Monitor](https://rweijnen.github.io/marstek-venus-monitor/latest/).
-2. Note the UDP port (default `30000`).
-3. Find the battery IP address in your router. Reserve it in the router's DHCP settings so it does not change.
+1. Turn on **Open API** in the Marstek app. Some app versions don't have the switch; [Marstek Venus Monitor](https://rweijnen.github.io/marstek-venus-monitor/latest/) can enable it instead.
+2. Note the UDP port (usually `30000`).
+3. Look up the battery's IP address in your router, and reserve it there so it doesn't change.
 
 ## Install without the Marketplace
 
-### From a package
+If you have a `.streamDeckPlugin` file (GitHub Actions builds one on every push), just double-click it.
 
-Download `*.streamDeckPlugin` (for example from the artifacts of a GitHub Actions run, after unzipping) and double-click it. Stream Deck installs the plugin.
-
-To create the package yourself, see the next section and run `npm run pack`. The file appears in `dist`.
-
-### From source
-
-Requires [Node.js](https://nodejs.org) 24 or later.
+To run it from source you need [Node.js](https://nodejs.org) 24 or later:
 
 ```powershell
 npm ci
@@ -45,52 +31,45 @@ npx streamdeck link com.f1ashhimself.marstek-monitor.sdPlugin
 npx streamdeck restart com.f1ashhimself.marstek-monitor
 ```
 
-`link` makes Stream Deck use the plugin straight from this folder, so do not move or delete it. To remove it, run `npx streamdeck unlink com.f1ashhimself.marstek-monitor`.
+`link` makes Stream Deck use the plugin straight from this folder, so keep the folder where it is. `npx streamdeck unlink com.f1ashhimself.marstek-monitor` removes it.
 
 ## Set up
 
-1. In the Stream Deck app, open the **Monitor for Marstek** category.
-2. Drag **Battery** to a key, or to a dial on Stream Deck +.
-3. To rename it, type into the **Title** field at the top. The name is set per key or dial; when empty, it is `Marstek battery`. Leave **Show Title** (the **T** menu) off, or Stream Deck draws the text a second time.
-4. Fill in the connection settings. They are shared by all keys and dials.
+Drag **Battery** from the **Monitor for Marstek** category to a key or dial, then fill in the settings. They are shared by all keys and dials.
 
-| Setting | Default | Description |
+| Setting | Default | What it is |
 | --- | --- | --- |
-| IP address | none | IPv4 address of the battery |
+| IP address | none | The battery's IPv4 address |
 | UDP port | `30000` | Open API port |
+| Reserve, % | `12` | The level where your battery stops discharging |
 
-## Power
+To rename a key or dial, use the **Title** field. Keep **Show Title** (in the **T** menu) off, otherwise the name is drawn twice.
 
-Power is the sum of the battery's grid and off-grid outputs. A positive output is shown as **Discharging**, a negative one as **Charging**.
+## What you see
 
-## Mains power indicator
+**Power.** A green arrow up means charging, and the number is what the battery draws from the grid. A yellow arrow down means discharging.
 
-| Icon | Meaning |
-| --- | --- |
-| Green plug | The battery has mains power |
-| Red crossed-out plug | No mains power |
-| No icon | Unknown: Modbus TCP does not answer |
+**Plug.** White means there is mains power, red and crossed out means there isn't. The Open API doesn't report this, so the plugin reads the grid voltage over Modbus TCP (port `502`). If Modbus doesn't answer, there is no plug and everything else still works.
 
-The local Open API does not report mains power, so the plugin reads the grid voltage over **Modbus TCP** (port `502`, read-only). Tested on a Venus E 3.0. Without Modbus everything else still works.
+**Time left.** The battery doesn't report it, so it's an estimate from the capacity, the charge and the recent power draw. It ignores conversion losses, so treat it as a rough figure. The screen goes back after 10 seconds, or on another press.
+
+Data is refreshed about every 16 seconds.
 
 ## Troubleshooting
 
-| Shown | What to check |
-| --- | --- |
-| `Set IP` | The IP address is empty or incomplete, or the port is invalid |
-| `...` | Waiting for the first answer |
-| `Offline` | Battery powered on, Open API enabled, correct IP and port, same network. Failed requests and their reasons are written to `com.f1ashhimself.marstek-monitor.sdPlugin\logs` |
-
+- **Set IP:** the address or port in the settings is missing or wrong.
+- **Offline:** the battery hasn't answered several times in a row. Check that it is on, Open API is enabled and both devices are on the same network. It reconnects by itself.
 - If Windows Firewall asks, allow Stream Deck's Node.js on private networks.
-- Other software that polls the battery (for example Home Assistant) can cause missed answers, especially on the same PC.
-- The Marstek local API depends on the firmware. Keep it up to date.
-- Logs are in `com.f1ashhimself.marstek-monitor.sdPlugin\logs`.
+- Other tools polling the battery (Home Assistant, for example) can make it miss requests.
+- The local API depends on the firmware, so keep it up to date.
+
+Errors are logged to `com.f1ashhimself.marstek-monitor.sdPlugin\logs`.
 
 ## Development
 
 | Command | Description |
 | --- | --- |
-| `npm test` | Unit tests. No battery needed: they use a fake UDP station |
+| `npm test` | Unit tests, no battery needed |
 | `npm run typecheck` | TypeScript check |
 | `npm run build` | Build the plugin |
 | `npm run watch` | Rebuild and restart the plugin on changes |
@@ -98,6 +77,4 @@ The local Open API does not report mains power, so the plugin reads the grid vol
 | `npm run pack` | Create the `.streamDeckPlugin` package |
 | `npm run assets` | Regenerate the plugin icon and Marketplace images |
 
-GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs tests, type check, build, validation and packaging on every push and pull request.
-
-`ui/sdpi-components.js` is [sdpi-components](https://sdpi-components.dev) 4.0.1, bundled so the settings page works offline; see the license notice inside the file.
+The settings page uses [sdpi-components](https://sdpi-components.dev) 4.0.1, bundled so it works offline. Its license is inside `ui/sdpi-components.js`.

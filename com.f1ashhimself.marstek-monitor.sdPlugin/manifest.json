@@ -8,7 +8,7 @@
 			"Name": "Battery",
 			"UUID": "com.f1ashhimself.marstek-monitor.battery",
 			"Icon": "imgs/actions/icon",
-			"Tooltip": "Shows the charge, power and temperature of a Marstek battery.",
+			"Tooltip": "Shows the charge, power and temperature of a Marstek battery. Press for the time left.",
 			"PropertyInspectorPath": "ui/settings.html",
 			"Controllers": [
 				"Keypad",
@@ -16,7 +16,11 @@
 			],
 			"SupportedInMultiActions": false,
 			"Encoder": {
-				"layout": "layouts/battery.json"
+				"layout": "layouts/battery.json",
+				"TriggerDescription": {
+					"Push": "Show the time left",
+					"Touch": "Show the time left"
+				}
 			},
 			"States": [
 				{

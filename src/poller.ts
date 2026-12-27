@@ -1,5 +1,6 @@
 import { ApiError, type Method, type Request, type Result } from "./marstek-client.ts";
 import type { ReadGridVoltage } from "./modbus.ts";
+import { powerStatus } from "./runtime.ts";
 import type { Endpoint } from "./settings.ts";
 
 export const POLL_INTERVAL_MS = 10_000;
@@ -16,10 +17,15 @@ const TIMEOUT_MS = 3000;
 export const REQUEST_GAP_MS = 3000;
 /** Without mains power the station still reports a small residual voltage (about 10 V). */
 const GRID_PRESENT_VOLTS = 80;
+const AVERAGE_SAMPLES = 3;
 
-export type Battery = { soc: number; temperature?: number };
-/** Positive power means discharging, negative means charging. */
-export type Power = { watts: number };
+/** `capacity` is the rated capacity in Wh. */
+export type Battery = { soc: number; temperature?: number; capacity?: number };
+/**
+ * Positive power means discharging, negative means charging. `watts` is the net power of both
+ * outputs, `ongrid` the grid output alone, `average` the net power over the last readings.
+ */
+export type Power = { watts: number; ongrid?: number; average?: number };
 
 export type Snapshot =
 	| { status: "unconfigured" | "loading" | "offline" }
@@ -34,7 +40,8 @@ export function parseBattery(result: Result): Battery {
 	if (soc === undefined || soc < 0 || soc > 100) {
 		throw new Error("Invalid state of charge");
 	}
-	return { soc, temperature: number(result.bat_temp) };
+	const capacity = number(result.rated_capacity);
+	return { soc, temperature: number(result.bat_temp), capacity: capacity && capacity > 0 ? capacity : undefined };
 }
 
 export function parsePower(result: Result): Power {
@@ -43,7 +50,7 @@ export function parsePower(result: Result): Power {
 		throw new Error("Invalid power");
 	}
 	// The station has no battery power field; its grid and off-grid outputs are the closest value.
-	return { watts: ongrid + (number(result.offgrid_power) ?? 0) };
+	return { watts: ongrid + (number(result.offgrid_power) ?? 0), ongrid };
 }
 
 export class Poller {
@@ -62,6 +69,8 @@ export class Poller {
 
 	#battery?: Battery;
 	#power?: Power;
+	/** Recent net power readings in the same direction, to steady the time estimate. */
+	#samples: number[] = [];
 	#grid?: boolean;
 	#gridFailures = 0;
 	#failures: Record<Method, number> = { "Bat.GetStatus": 0, "ES.GetMode": 0 };
@@ -133,6 +142,7 @@ export class Poller {
 	#reset(): void {
 		this.#battery = undefined;
 		this.#power = undefined;
+		this.#samples = [];
 		this.#grid = undefined;
 		this.#gridFailures = 0;
 		this.#lastPollAt = 0;
@@ -199,7 +209,7 @@ export class Poller {
 		if (abort.signal.aborted) {
 			return;
 		}
-		await run("ES.GetMode", (result) => (this.#power = parsePower(result)));
+		await run("ES.GetMode", (result) => (this.#power = this.#averaged(parsePower(result))));
 		if (abort.signal.aborted) {
 			return;
 		}
@@ -231,18 +241,30 @@ export class Poller {
 		}
 	}
 
+	#averaged(power: Power): Power {
+		const previous = this.#samples.at(-1);
+		if (previous !== undefined && powerStatus(previous) !== powerStatus(power.watts)) {
+			this.#samples = [];
+		}
+		this.#samples = [...this.#samples, power.watts].slice(-AVERAGE_SAMPLES);
+		const average = this.#samples.reduce((sum, watts) => sum + watts, 0) / this.#samples.length;
+		return { ...power, average };
+	}
+
 	/** Drops outdated data and counts the polls without any answer. */
 	#expire(answered: boolean): void {
 		if (!answered && ++this.#silentPolls === MAX_FAILURES) {
 			this.#log("Station is offline: no answer to any request");
 			this.#battery = undefined;
 			this.#power = undefined;
+			this.#samples = [];
 		}
 		if (this.#failures["Bat.GetStatus"] >= MAX_STALE_BATTERY) {
 			this.#battery = undefined;
 		}
 		if (this.#failures["ES.GetMode"] >= MAX_FAILURES) {
 			this.#power = undefined;
+			this.#samples = [];
 		}
 		this.#onChange(this.snapshot);
 	}
