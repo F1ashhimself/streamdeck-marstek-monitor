@@ -12,13 +12,7 @@ const pluginDir = "com.f1ashhimself.marstek-monitor.sdPlugin/imgs";
 const icon = readFileSync(`${pluginDir}/actions/key.svg`, "utf8");
 writeFileSync(`${pluginDir}/plugin/marketplace.png`, png(icon, 256));
 writeFileSync(`${pluginDir}/plugin/marketplace@2x.png`, png(icon, 512));
-// The store icon carries a caption. The shapes are inlined because resvg drops text in nested SVGs.
-const shapes = icon.replace(/^<svg[^>]*>|<\/svg>\s*$/g, "").replace(/<rect width="144" height="144"[^>]*\/>/, "");
-const appIcon =
-	`<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144"><rect width="144" height="144" fill="#000000"/>` +
-	`<g transform="translate(-2 -22)">${shapes}</g>` +
-	`<text x="72" y="112" font-family="Segoe UI, Arial" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle">for Marstek</text></svg>`;
-writeFileSync("store/app-icon.png", png(appIcon, 288));
+writeFileSync("store/app-icon.png", png(icon, 288));
 
 const online = (soc: number, watts: number, grid = true): Snapshot => ({
 	status: "online",
