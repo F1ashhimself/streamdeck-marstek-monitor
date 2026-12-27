@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  tests:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
