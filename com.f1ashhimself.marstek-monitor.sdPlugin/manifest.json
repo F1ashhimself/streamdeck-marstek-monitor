@@ -1,0 +1,48 @@
+{
+	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+	"Name": "Monitor for Marstek",
+	"Version": "1.0.0.0",
+	"Author": "F1ashhimself",
+	"Actions": [
+		{
+			"Name": "Battery",
+			"UUID": "com.f1ashhimself.marstek-monitor.battery",
+			"Icon": "imgs/actions/icon",
+			"Tooltip": "Shows the charge, power and temperature of a Marstek battery.",
+			"PropertyInspectorPath": "ui/settings.html",
+			"Controllers": [
+				"Keypad",
+				"Encoder"
+			],
+			"SupportedInMultiActions": false,
+			"Encoder": {
+				"layout": "layouts/battery.json"
+			},
+			"States": [
+				{
+					"Image": "imgs/actions/key",
+					"ShowTitle": false
+				}
+			]
+		}
+	],
+	"Category": "Monitor for Marstek",
+	"CategoryIcon": "imgs/plugin/category-icon",
+	"CodePath": "bin/plugin.js",
+	"Description": "Unofficial monitor for Marstek Venus E 3.0 batteries: charge, power and temperature over the local API, without the cloud.",
+	"Icon": "imgs/plugin/marketplace",
+	"SDKVersion": 3,
+	"Software": {
+		"MinimumVersion": "7.1"
+	},
+	"OS": [
+		{
+			"Platform": "windows",
+			"MinimumVersion": "10"
+		}
+	],
+	"Nodejs": {
+		"Version": "24"
+	},
+	"UUID": "com.f1ashhimself.marstek-monitor"
+}

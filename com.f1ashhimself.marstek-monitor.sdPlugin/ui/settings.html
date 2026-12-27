@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Monitor for Marstek</title>
+		<script src="sdpi-components.js"></script>
+	</head>
+	<body>
+		<sdpi-item label="IP address">
+			<sdpi-textfield setting="host" global maxlength="15" placeholder="192.168.1.50"></sdpi-textfield>
+		</sdpi-item>
+		<sdpi-item label="UDP port">
+			<sdpi-textfield setting="port" global maxlength="5" placeholder="30000"></sdpi-textfield>
+		</sdpi-item>
+		<sdpi-item>
+			<p>These settings are shared by all keys and dials. Enable Open API on the battery first.</p>
+		</sdpi-item>
+	</body>
+</html>
