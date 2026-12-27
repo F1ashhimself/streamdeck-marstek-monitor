@@ -51,8 +51,8 @@ test("waits for the interval between successful polls", async (t) => {
 	await advance(0);
 	assert.deepEqual(poller.snapshot, {
 		status: "online",
-		battery: { soc: 80, temperature: undefined },
-		power: { watts: -400 },
+		battery: { soc: 80, temperature: undefined, capacity: undefined },
+		power: { watts: -400, ongrid: -500, average: -400 },
 		grid: true,
 	});
 

@@ -1,7 +1,10 @@
 import {
 	action,
 	SingletonAction,
+	type DialDownEvent,
+	type KeyDownEvent,
 	type TitleParametersDidChangeEvent,
+	type TouchTapEvent,
 	type WillAppearEvent,
 	type WillDisappearEvent,
 } from "@elgato/streamdeck";
@@ -24,6 +27,18 @@ export class BatteryAction extends SingletonAction {
 		} else if (target.isKey()) {
 			this.#controller.add({ id: target.id, kind: "key", show: (image) => target.setImage(image) });
 		}
+	}
+
+	override onKeyDown(ev: KeyDownEvent): void {
+		this.#controller.toggle(ev.action.id);
+	}
+
+	override onDialDown(ev: DialDownEvent): void {
+		this.#controller.toggle(ev.action.id);
+	}
+
+	override onTouchTap(ev: TouchTapEvent): void {
+		this.#controller.toggle(ev.action.id);
 	}
 
 	/** Sent when the action appears and whenever the user edits the Title field. */
